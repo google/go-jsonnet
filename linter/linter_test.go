@@ -161,3 +161,24 @@ func TestLinter(t *testing.T) {
 		runTests(t, tests)
 	})
 }
+
+// A file that is imported back by one of its own imports (an import cycle)
+// must not crash the linter.
+func TestLintImportCycle(t *testing.T) {
+	dir := t.TempDir()
+	a := filepath.Join(dir, "a.libsonnet")
+	files := map[string]string{
+		a:                                 "local b = import 'b.libsonnet';\n{ x: 1, z: b.y }\n",
+		filepath.Join(dir, "b.libsonnet"): "local a = import 'a.libsonnet';\n{ y: 2, w: a.x }\n",
+	}
+	for name, code := range files {
+		if err := os.WriteFile(name, []byte(code), 0o666); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	var out strings.Builder
+	if LintSnippet(jsonnet.MakeVM(), &out, []Snippet{{FileName: a, Code: files[a]}}) {
+		t.Errorf("unexpected lint output:\n%v", out.String())
+	}
+}

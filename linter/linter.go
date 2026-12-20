@@ -76,9 +76,15 @@ func lint(vm *jsonnet.VM, nodes []nodeWithLocation, errWriter *ErrorWriter) {
 		ec := common.ErrCollector{}
 
 		types.Check(node.node, roots, vars, func(currentPath, importedPath string) ast.Node {
-			node, _, err := vm.ImportAST(currentPath, importedPath)
+			node, foundAt, err := vm.ImportAST(currentPath, importedPath)
 			if err != nil {
 				return nil
+			}
+			// The file being linted was parsed separately from the import
+			// cache, so when it is imported back (an import cycle) the cache
+			// holds a different AST for it. Use the one in roots.
+			if root, ok := roots[foundAt]; ok {
+				return root
 			}
 			return node
 		}, &ec)
