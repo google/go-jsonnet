@@ -38,6 +38,9 @@ func TestParseIntFiniteDecimalRange(t *testing.T) {
 
 func TestParseIntCanonicalDigitFold(t *testing.T) {
 	for _, input := range []string{
+		// Canonical folding can round a prefix even when the final integer is
+		// exactly representable and fits in a signed 64-bit integer.
+		"100000000000000016",
 		"9223372036854775808",
 		"-9223372036854775809",
 		strings.Repeat("1234567890", 20),
